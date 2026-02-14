@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WesWack Academy</title>
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<h1>//WesWack Alchemy;</h1>
+<p>Drag ingredients to craft a potion</p>
+
+<div class="container">
+  <div class="panel">
+    <h3>Inventory</h3>
+    <div id="inventory"></div>
+  </div>
+
+  <div>
+    <div id="cauldron">Drop Here</div>
+    <div id="mixing"></div>
+    <div id="result"></div>
+  </div>
+
+  <div class="panel">
+    <h3>Recipe Book</h3>
+    <div id="recipes"></div>
+  </div>
+</div>
+<p id="progress"></p>
+<button onclick="resetGame()">Reset Game</button>
+
+<script>
+    // ali ya 7mar add ingredients dont keep the combos little
+const RECIPES = {
+  "Water+Herb": "Healing Potion",
+  "Herb+Crystal": "Mana Potion",
+  "Fire+Herb": "Poison Potion",
+  "Water+Crystal": "Ice Potion",
+  "Fire+Crystal": "Explosion Potion",
+  "Fire+Water": "Steam Essence",
+  "Steam Essence+Crystal": "Invisibility Potion",
+  "Healing Potion+Mana Potion": "Elixir of Vitality",
+  "Poison Potion+Explosion Potion": "Chaos Brew",
+  "Carbonated Water+Lime": "Cold Mountain Dew",
+  "Ice Potion+Fire": "Frostfire Tonic",
+  "Fire+Carbonated Water": "Fanta",
+  "Crystal+Breaking bad formula": "Some good meth",
+  "Matcha+Feminism": "Performative Male",
+  "Baby+Boo": "She gon call me baby boo",
+  "Nutella Croissant+Matcha": "Diabetes",
+  "Fraud+Aura": "Gojo",
+  "Handsome+Intelligence": "Shahm",
+  "Shahm+Aura": "Perfected Shahm",
+  "Gojo+Aura": "The Honored One",
+  "Diabetes+Fraud": "Mcdonalds",
+  "Mcdonalds+Fraud": "Diabetes",
+  "Shahm+Gojo": "Perfected Shahm",
+  "Aura+Brown": "Hermas",
+  "Tall+Black": "Hamza",
+  "Aura+Arab": "Ali",
+  "Arab+Brown": "Black",
+  "Herb+Crystal": "Breaking bad formula",
+
+};
+
+const BASE_ITEMS = [
+  "Water",
+  "Brown",
+  "Fire",
+  "Herb",
+  "Crystal",
+  "Carbonated Water",
+  "Lime",
+  "Baby",
+  "Boo",
+  "Matcha",
+  "Feminism",
+  "Nutella Croissant",
+  "Fraud",
+  "Aura",
+  "Handsome",
+  "Intelligence",
+  "Arab",
+  "Nonchalantness Potion",
+  "Tall",
+];
+
+let inventory = JSON.parse(localStorage.getItem("inventory")) || BASE_ITEMS;
+let discovered = JSON.parse(localStorage.getItem("discovered")) || [];
+let selected = [];  
+
+const inventoryDiv = document.getElementById("inventory");
+const cauldron = document.getElementById("cauldron");
+const resultDiv = document.getElementById("result");
+const recipesDiv = document.getElementById("recipes");
+const progress = document.getElementById("progress");
+const mixing = document.getElementById("mixing");
+ // fix ts
+const save = () => {
+  localStorage.setItem("inventory", JSON.stringify(inventory));
+  localStorage.setItem("discovered", JSON.stringify(discovered));
+};
+
+function render() {
+  inventoryDiv.innerHTML = "";
+  
+  let allItems = [...inventory, ...discovered];
+  
+  for(let i = 0; i < allItems.length; i++) {
+    const item = allItems[i];
+    const div = document.createElement("div");
+    div.className = "item";
+    div.textContent = item;
+    div.draggable = true;
+    
+    div.ondragstart = function() {
+      selectItem(item);
+    };
+    
+    inventoryDiv.appendChild(div);
+  }
+
+  let recipeList = "";
+  for(let i = 0; i < discovered.length; i++) {
+    recipeList += "✔ " + discovered[i] + "<br>";
+  }
+  recipesDiv.innerHTML = recipeList;
+  
+  let totalRecipes = Object.keys(RECIPES).length;
+  progress.textContent = "Progress: " + discovered.length + " / " + totalRecipes + " potions discovered";
+}
+
+function selectItem(item) {
+
+  if (selected.length < 2) {
+    selected.push(item);
+    mixing.textContent = "Mixing: " + selected.join(" + ");
+  }
+}
+
+cauldron.ondragover = function(e) {
+  e.preventDefault();
+};
+
+cauldron.ondrop = function(e) {
+  e.preventDefault();
+  
+  if (selected.length === 2) {
+    brew(selected[0], selected[1]);
+    selected = []; 
+    mixing.textContent = "";
+  }
+};
+
+function brew(item1, item2) {
+
+  cauldron.classList.add("brewing");
+
+  setTimeout(function() {
+    cauldron.classList.remove("brewing");
+
+    let combo = [item1, item2].sort().join("+");
+    let foundRecipe = null;
+    
+    for(let recipeKey in RECIPES) {
+      let sortedRecipe = recipeKey.split("+").sort().join("+");
+      if(sortedRecipe === combo) {
+        foundRecipe = RECIPES[recipeKey];
+        break;
+      }
+    }
+
+    if (foundRecipe) {
+      create(foundRecipe);
+    } else {
+      resultDiv.textContent = "❌ The mixture fizzles uselessly...";
+    }
+  }, 900); 
+}
+
+function create(newItem) {
+  let alreadyHaveIt = inventory.includes(newItem) || discovered.includes(newItem);
+  // pls gais fix this
+  if (!alreadyHaveIt) {
+    discovered.push(newItem);
+    resultDiv.textContent = "✨ You discovered: " + newItem;
+    save();
+  } else {
+    resultDiv.textContent = "⚡ Already discovered.";
+  }
+  
+  render();
+}
+
+function resetGame() {
+  localStorage.clear();
+  location.reload();
+}
+
+render();
+</script>
+
+</body>
+</html>
